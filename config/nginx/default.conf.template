@@ -1,0 +1,56 @@
+# ${NGINX_LOCAL_RESOLVERS} is filled in by the nginx image at startup.
+resolver ${NGINX_LOCAL_RESOLVERS} valid=5s;
+
+upstream go_app {
+    zone go_app 64k;
+    server go-app:8080 resolve;
+}
+
+upstream python_app {
+    zone python_app 64k;
+    server python-app:8000 resolve;
+}
+
+upstream php_api {
+    zone php_api 64k;
+    server php-api:9000 resolve;
+}
+
+server {
+    listen 80;
+    client_max_body_size 10m;
+
+    proxy_http_version 1.1;
+    proxy_set_header Host $http_host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+
+    location = /healthz {
+        access_log off;
+        default_type text/plain;
+        return 200 "ok\n";
+    }
+
+    # The prefix is stripped, so /go/users reaches the app as /users.
+    location /go/ {
+        proxy_pass http://go_app/;
+    }
+
+    location /python/ {
+        proxy_pass http://python_app/;
+    }
+
+    location /php/ {
+        rewrite ^/php(/.*)$ $1 break;
+        include fastcgi_params;
+        fastcgi_param SCRIPT_FILENAME /app/public/index.php;
+        fastcgi_param SCRIPT_NAME /index.php;
+        fastcgi_param REQUEST_URI $uri$is_args$args;
+        fastcgi_pass php_api;
+    }
+
+    location / {
+        return 404;
+    }
+}

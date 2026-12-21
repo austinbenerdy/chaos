@@ -29,17 +29,11 @@ x-app: &app
 services:
   # --- Ingress --------------------------------------------------------------
   nginx:
-    image: docker.io/library/nginx:1.30.9-alpine
+    build: ./nginx
     restart: unless-stopped
     networks: [edge]
     ports:
       - "127.0.0.1:${INGRESS_PORT:-8088}:80"
-    environment:
-      # Fills in NGINX_LOCAL_RESOLVERS, so nginx follows containers whose IP
-      # changes after a rebuild.
-      NGINX_ENTRYPOINT_LOCAL_RESOLVERS: "1"
-    volumes:
-      - ./config/nginx/default.conf.template:/etc/nginx/templates/default.conf.template:ro,z
     depends_on:
       go-app: {condition: service_healthy}
       python-app: {condition: service_healthy}

@@ -19,6 +19,11 @@ Redis, Temporal and OpenBao.
 nginx strips the prefix, so `/go/users` reaches the Go app as `/users`. Change the
 ports in `.env`.
 
+The ingress lives in `nginx/`. The routes are in `nginx/default.conf.template` and
+get baked into the image, so rebuild after editing them:
+
+    docker compose up -d --build nginx
+
 ## Wiring
 
 Each app gets `DATABASE_URL`, `REDIS_URL`, `TEMPORAL_ADDRESS`, `TEMPORAL_NAMESPACE`,
